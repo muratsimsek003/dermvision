@@ -83,12 +83,16 @@ class AdminService:
             )
             
             if user:
+                # Clean user document
+                user = clean_mongo_doc(user)
+                
                 # Get user's analyses
                 analyses = await self.db.skin_analyses.find(
                     {"user_id": user_id}
                 ).sort("timestamp", -1).limit(10).to_list(10)
                 
-                user["recent_analyses"] = analyses
+                # Clean analyses
+                user["recent_analyses"] = [clean_mongo_doc(a) for a in analyses]
                 
             return user
             
