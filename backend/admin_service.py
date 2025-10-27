@@ -182,7 +182,8 @@ class AdminService:
             
             recommendations = await self.db.product_recommendations.find(query).sort("created_at", -1).to_list(100)
             
-            return recommendations
+            # Clean MongoDB documents
+            return [clean_mongo_doc(rec) for rec in recommendations]
             
         except Exception as e:
             logger.error(f"Get product recommendations error: {str(e)}")
