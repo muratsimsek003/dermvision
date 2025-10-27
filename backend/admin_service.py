@@ -67,7 +67,8 @@ class AdminService:
                 {"hashed_password": 0}  # Exclude sensitive data
             ).skip(skip).limit(limit).sort("created_at", -1).to_list(limit)
             
-            return users
+            # Clean MongoDB documents
+            return [clean_mongo_doc(user) for user in users]
             
         except Exception as e:
             logger.error(f"Get users error: {str(e)}")
