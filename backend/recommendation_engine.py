@@ -26,11 +26,17 @@ class RecommendationEngine:
                 {"user_id": user_id}
             ).sort("timestamp", -1).limit(5).to_list(5)
             
+            # Clean analyses
+            user_analyses = [clean_mongo_doc(a) for a in user_analyses]
+            
             # Get base recommendations for skin type
             base_recommendations = await self.db.product_recommendations.find({
                 "skin_types": skin_type,
                 "active": True
             }).to_list(20)
+            
+            # Clean recommendations
+            base_recommendations = [clean_mongo_doc(r) for r in base_recommendations]
             
             # Apply personalization logic
             personalized_recs = await self._apply_personalization_logic(
