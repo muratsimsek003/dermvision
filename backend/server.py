@@ -799,6 +799,9 @@ async def get_analysis_history(current_user: dict = Depends(get_current_user)):
         for analysis in analyses:
             if '_id' in analysis:
                 del analysis['_id']
+            # Convert timestamp string to datetime if needed
+            if 'timestamp' in analysis and isinstance(analysis['timestamp'], str):
+                analysis['timestamp'] = datetime.fromisoformat(analysis['timestamp'])
             cleaned_analyses.append(SkinAnalysisResult(**analysis))
         return cleaned_analyses
     except Exception as e:
