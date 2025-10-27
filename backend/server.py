@@ -736,16 +736,20 @@ async def analyze_skin(file: UploadFile = File(...), current_user: dict = Depend
         static_recommendations = SKIN_RECOMMENDATIONS.get(skin_type, {})
         
         # Get dynamic product recommendations from database
+        product_recommendations = []
         try:
-            product_recommendations = await recommendation_engine.get_personalized_recommendations(
-                current_user["id"], skin_type, confidence
-            )
-        except:
+            if recommendation_engine:
+                product_recommendations = await recommendation_engine.get_personalized_recommendations(
+                    current_user["id"], skin_type, confidence
+                )
+        except Exception as e:
+            logger.warning(f"Product recommendations failed: {str(e)}")
             product_recommendations = []
         
         # Combine both recommendation types
         recommendations = static_recommendations.copy()
-        recommendations["product_recommendations"] = product_recommendations[:4]  # Limit to top 4
+        if product_recommendations:
+            recommendations["product_recommendations"] = product_recommendations[:4]  # Limit to top 4
         
         # Convert image to base64 for PDF generation (if user has standard/premium)
         image_data = None
