@@ -217,6 +217,25 @@ class AdminUserUpdate(BaseModel):
     credits_remaining: int
 
 # Utility functions
+def clean_mongo_doc(doc: dict) -> dict:
+    """Remove MongoDB ObjectId fields from document for Pydantic serialization"""
+    if not doc:
+        return doc
+    
+    # Remove _id field
+    if '_id' in doc:
+        del doc['_id']
+    
+    # Convert timestamp strings to datetime if needed
+    if 'timestamp' in doc and isinstance(doc['timestamp'], str):
+        doc['timestamp'] = datetime.fromisoformat(doc['timestamp'])
+    if 'created_at' in doc and isinstance(doc['created_at'], str):
+        doc['created_at'] = datetime.fromisoformat(doc['created_at'])
+    if 'last_login' in doc and isinstance(doc['last_login'], str):
+        doc['last_login'] = datetime.fromisoformat(doc['last_login'])
+    
+    return doc
+
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
 
