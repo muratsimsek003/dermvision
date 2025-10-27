@@ -39,7 +39,7 @@ class IyzicoService:
                 'currency': iyzipay.Currency.TRY,
                 'basketId': f"B{user_data['id']}",
                 'paymentGroup': iyzipay.PaymentGroup.SUBSCRIPTION,
-                'callbackUrl': f"{os.environ.get('FRONTEND_URL', 'https://dermavision.preview.emergentagent.com')}/payment/callback",
+                'callbackUrl': f"{os.environ.get('FRONTEND_URL', 'https://dermify.preview.emergentagent.com')}/payment/callback",
                 'enabledInstallments': [1],
                 'buyer': {
                     'id': user_data['id'],
