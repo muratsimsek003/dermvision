@@ -126,8 +126,10 @@ class AdminService:
             # Get recent analyses as activity logs
             logs = await self.db.skin_analyses.find({}).sort("timestamp", -1).skip(skip).limit(limit).to_list(limit)
             
-            # Add user info to logs
+            # Clean and add user info to logs
+            cleaned_logs = []
             for log in logs:
+                log = clean_mongo_doc(log)
                 user = await self.db.users.find_one(
                     {"id": log["user_id"]},
                     {"full_name": 1, "email": 1}
@@ -137,8 +139,9 @@ class AdminService:
                         "name": user.get("full_name", "Unknown"),
                         "email": user.get("email", "Unknown")
                     }
+                cleaned_logs.append(log)
             
-            return logs
+            return cleaned_logs
             
         except Exception as e:
             logger.error(f"Get system logs error: {str(e)}")
