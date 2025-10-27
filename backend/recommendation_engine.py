@@ -6,6 +6,14 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+def clean_mongo_doc(doc: dict) -> dict:
+    """Remove MongoDB ObjectId fields from document"""
+    if not doc:
+        return doc
+    if '_id' in doc:
+        del doc['_id']
+    return doc
+
 class RecommendationEngine:
     def __init__(self, db: AsyncIOMotorDatabase):
         self.db = db
