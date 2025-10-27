@@ -769,7 +769,7 @@ async def analyze_skin(file: UploadFile = File(...), current_user: dict = Depend
         # Save to database - convert to dict and ensure proper serialization
         result_dict = result.dict()
         result_dict['timestamp'] = result_dict['timestamp'].isoformat() if isinstance(result_dict['timestamp'], datetime) else result_dict['timestamp']
-        await db.skin_analyses.insert_one(result_dict)
+        insert_result = await db.skin_analyses.insert_one(result_dict)
         
         # Deduct credit
         await db.users.update_one(
@@ -777,6 +777,7 @@ async def analyze_skin(file: UploadFile = File(...), current_user: dict = Depend
             {"$inc": {"credits_remaining": -1}}
         )
         
+        # Return original result (without MongoDB _id)
         return result
         
     except Exception as e:
