@@ -715,12 +715,8 @@ async def get_dashboard_stats(current_user: dict = Depends(get_current_user)):
     # Clean MongoDB documents for Pydantic
     cleaned_analyses = []
     for analysis in recent_analyses:
-        if '_id' in analysis:
-            del analysis['_id']
-        # Convert timestamp string to datetime if needed
-        if 'timestamp' in analysis and isinstance(analysis['timestamp'], str):
-            analysis['timestamp'] = datetime.fromisoformat(analysis['timestamp'])
-        cleaned_analyses.append(SkinAnalysisResult(**analysis))
+        clean_analysis = clean_mongo_doc(analysis)
+        cleaned_analyses.append(SkinAnalysisResult(**clean_analysis))
     recent_analyses = cleaned_analyses
     
     return DashboardStats(
