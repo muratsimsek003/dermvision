@@ -550,7 +550,7 @@ async def seed_initial_recommendations():
                 "ingredients": ["Ceramidler", "Hyaluronik Asit", "Niacinamide"],
                 "benefits": ["Nem bariyerini korur", "24 saat nemlendirme", "Paraben free"],
                 "usage_instructions": "Nemli cilde uygulayın, nazikçe masaj yapın ve ılık suyla durulayın.",
-                "created_at": datetime.now(timezone.utc),
+                "created_at": datetime.now(timezone.utc).isoformat(),
                 "active": True
             },
             {
@@ -564,7 +564,7 @@ async def seed_initial_recommendations():
                 "ingredients": ["Zinc Pidolate", "Thermal Spring Water"],
                 "benefits": ["Sebum kontrolü", "Gözenek temizliği", "pH dengeleyici"],
                 "usage_instructions": "Sabah ve akşam nemli cilde uygulayın, köpürtün ve durulayın.",
-                "created_at": datetime.now(timezone.utc),
+                "created_at": datetime.now(timezone.utc).isoformat(),
                 "active": True
             },
             {
@@ -578,7 +578,7 @@ async def seed_initial_recommendations():
                 "ingredients": ["Hyaluronic Acid", "Vitamin B5", "Sodium Hyaluronate"],
                 "benefits": ["Yoğun nemlendirme", "Cildi dolgunlaştırır", "Her cilt tipine uygun"],
                 "usage_instructions": "Temiz cilde birkaç damla uygulayın, nemlendirici öncesi kullanın.",
-                "created_at": datetime.now(timezone.utc),
+                "created_at": datetime.now(timezone.utc).isoformat(),
                 "active": True
             },
             {
@@ -592,7 +592,7 @@ async def seed_initial_recommendations():
                 "ingredients": ["Jojoba Oil", "Vitamin E"],
                 "benefits": ["24 saat nemlendirme", "Hızlı emilim", "Yapışkan his yok"],
                 "usage_instructions": "Temiz ve kuru cilde nazikçe uygulayın, masaj yapın.",
-                "created_at": datetime.now(timezone.utc),
+                "created_at": datetime.now(timezone.utc).isoformat(),
                 "active": True
             },
             {
@@ -606,7 +606,7 @@ async def seed_initial_recommendations():
                 "ingredients": ["Mexoryl SX", "Mexoryl XL", "Thermal Water"],
                 "benefits": ["UVA/UVB koruması", "Su geçirmez", "Beyaz iz bırakmaz"],
                 "usage_instructions": "Güneşe çıkmadan 30 dk önce cilde uygulayın, 2 saatte bir yenileyin.",
-                "created_at": datetime.now(timezone.utc),
+                "created_at": datetime.now(timezone.utc).isoformat(),
                 "active": True
             },
             {
@@ -620,7 +620,7 @@ async def seed_initial_recommendations():
                 "ingredients": ["Glycolic Acid", "Aloe Vera", "Ginseng"],
                 "benefits": ["Cilt dokusunu iyileştirir", "Gözenekleri temizler", "Parlaklık verir"],
                 "usage_instructions": "Akşam temizlik sonrası pamuk ile cilde uygulayın, günde 1 kez.",
-                "created_at": datetime.now(timezone.utc),
+                "created_at": datetime.now(timezone.utc).isoformat(),
                 "active": True
             }
         ]
