@@ -192,7 +192,7 @@ class AdminService:
     async def update_product_recommendation(self, recommendation_id: str, update_data: Dict) -> bool:
         """Update product recommendation"""
         try:
-            update_data["updated_at"] = datetime.now(timezone.utc)
+            update_data["updated_at"] = datetime.now(timezone.utc).isoformat()  # Convert to ISO string
             
             result = await self.db.product_recommendations.update_one(
                 {"id": recommendation_id},
