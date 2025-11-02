@@ -377,11 +377,7 @@ const Dashboard = () => {
       <div className="bg-white/70 backdrop-blur-sm border-b shadow-sm">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center">
-              <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-            </div>
+            <img src="/dermavision-logo.svg" alt="DermaVision AI" className="w-10 h-10" />
             <div>
               <h1 className="text-xl font-bold text-slate-800">DermaVision AI</h1>
               <p className="text-sm text-slate-600">Hoşgeldin, {user?.full_name}</p>
