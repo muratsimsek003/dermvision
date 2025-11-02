@@ -161,7 +161,7 @@ class AdminService:
                 "ingredients": recommendation_data.get("ingredients", []),
                 "benefits": recommendation_data.get("benefits", []),
                 "usage_instructions": recommendation_data.get("usage_instructions", ""),
-                "created_at": datetime.now(timezone.utc),
+                "created_at": datetime.now(timezone.utc).isoformat(),  # Convert to ISO string
                 "active": True
             }
             
