@@ -1,0 +1,31 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background Circle with Gradient -->
+  <defs>
+    <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#3b82f6;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#06b6d4;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Main Circle -->
+  <circle cx="24" cy="24" r="23" fill="url(#logoGradient)"/>
+  
+  <!-- DNA/Helix Pattern for Medical/Science -->
+  <path d="M18 14 Q20 18, 18 22 Q16 26, 18 30 Q20 34, 18 38" 
+        stroke="white" stroke-width="2" fill="none" opacity="0.6"/>
+  <path d="M30 14 Q28 18, 30 22 Q32 26, 30 30 Q28 34, 30 38" 
+        stroke="white" stroke-width="2" fill="none" opacity="0.6"/>
+  
+  <!-- Connection lines -->
+  <line x1="18" y1="18" x2="30" y2="18" stroke="white" stroke-width="1.5" opacity="0.4"/>
+  <line x1="18" y1="26" x2="30" y2="26" stroke="white" stroke-width="1.5" opacity="0.4"/>
+  <line x1="18" y1="34" x2="30" y2="34" stroke="white" stroke-width="1.5" opacity="0.4"/>
+  
+  <!-- Center Eye/Scan Symbol -->
+  <circle cx="24" cy="24" r="6" fill="white" opacity="0.9"/>
+  <circle cx="24" cy="24" r="3" fill="url(#logoGradient)"/>
+  
+  <!-- Scan Lines -->
+  <path d="M14 24 L18 24" stroke="white" stroke-width="2" opacity="0.8"/>
+  <path d="M30 24 L34 24" stroke="white" stroke-width="2" opacity="0.8"/>
+</svg>
