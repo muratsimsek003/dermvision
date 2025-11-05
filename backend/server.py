@@ -481,64 +481,69 @@ def generate_pdf_report(analysis: SkinAnalysisResult, user_name: str) -> BytesIO
     story.append(prob_table)
     story.append(Spacer(1, 0.4*inch))
     
-    # === PRODUCT RECOMMENDATIONS SECTION ===
-    if 'products' in analysis.recommendations:
-        story.append(Paragraph('💡 Önerilen Ürünler', heading_style))
-        
-        # Create a styled list for products
-        for i, product in enumerate(analysis.recommendations['products'], 1):
-            product_text = f'<b>{i}.</b> {product}'
-            story.append(Paragraph(product_text, body_style))
-        
-        story.append(Spacer(1, 0.3*inch))
+    # === RECOMMENDATIONS SECTION ===
+    story.append(Paragraph('💡 Öneriler ve Bakım', heading_style))
     
-    # === CARE TIPS SECTION ===
-    if 'tips' in analysis.recommendations:
-        story.append(Paragraph('🌟 Bakım Önerileri', heading_style))
-        
-        # Create a styled list for tips
-        for i, tip in enumerate(analysis.recommendations['tips'], 1):
-            tip_text = f'<b>{i}.</b> {tip}'
-            story.append(Paragraph(tip_text, body_style))
-        
-        story.append(Spacer(1, 0.3*inch))
+    # Recommendations based on skin type
+    recommendations_text = {
+        'dry': 'Cildiniz kuru tip bir cilt. Nemlendirici içerikli ürünler kullanmanız ve bol su tüketmeniz önerilir. Hyalüronik asit ve seramid içeren ürünleri tercih edebilirsiniz.',
+        'oily': 'Cildiniz yağlı tip bir cilt. Yağsız, matlaştırıcı ürünler kullanmanız önerilir. Salisilik asit içeren temizleyiciler tercih edebilirsiniz. Gözenek bakımına önem verin.',
+        'normal': 'Cildiniz normal tip bir cilt. Mevcut dengeyi korumak ve sağlıklı görünümü sürdürmek önemli. Düzenli nemle ndirme ve güneş koruma kullanımını ihmal etmeyin.'
+    }
     
-    # === DESCRIPTION SECTION ===
-    if 'description' in analysis.recommendations:
-        story.append(Paragraph('📝 Cilt Tipi Açıklaması', heading_style))
-        
-        desc_data = [[Paragraph(analysis.recommendations['description'], body_style)]]
-        desc_table = Table(desc_data, colWidths=[6.5*inch])
-        desc_table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#f0f9ff')),
-            ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#0ea5e9')),
-            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-            ('TOPPADDING', (0, 0), (-1, -1), 12),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 12),
-            ('LEFTPADDING', (0, 0), (-1, -1), 12),
-            ('RIGHTPADDING', (0, 0), (-1, -1), 12),
-        ]))
-        story.append(desc_table)
-        story.append(Spacer(1, 0.4*inch))
+    recommendation_text = recommendations_text.get(analysis.skin_type, 'Cilt bakımınıza özen gösterin.')
     
-    # === FOOTER SECTION ===
-    story.append(Spacer(1, 0.5*inch))
-    
-    footer_data = [
-        [Paragraph('<i>Bu rapor DermaVision AI tarafından oluşturulmuştur.</i>', body_style)],
-        [Paragraph('<i>Sonuçlar bilgilendirme amaçlıdır ve profesyonel tıbbi görüş yerine geçmez.</i>', body_style)]
-    ]
-    
-    footer_table = Table(footer_data, colWidths=[6.5*inch])
-    footer_table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#fef3c7')),
-        ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#f59e0b')),
-        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
-        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-        ('TOPPADDING', (0, 0), (-1, -1), 8),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+    rec_data = [[Paragraph(recommendation_text, body_style)]]
+    rec_table = Table(rec_data, colWidths=[6.5*inch])
+    rec_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#fef3c7')),  # Light yellow
+        ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#f59e0b')),  # Orange border
+        ('TOPPADDING', (0, 0), (-1, -1), 12),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 12),
+        ('LEFTPADDING', (0, 0), (-1, -1), 12),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 12),
     ]))
-    story.append(footer_table)
+    story.append(rec_table)
+    story.append(Spacer(1, 0.3*inch))
+    
+    # === PRODUCT RECOMMENDATIONS (if available) ===
+    if 'products' in analysis.recommendations and analysis.recommendations['products']:
+        story.append(Paragraph('🌟 Önerilen Ürünler', heading_style))
+        
+        for i, product in enumerate(analysis.recommendations['products'][:3], 1):
+            product_text = f"<b>{i}. {product.get('name', 'Ürün')}</b><br/>{product.get('description', '')}"
+            story.append(Paragraph(product_text, body_style))
+            story.append(Spacer(1, 0.15*inch))
+    
+    story.append(Spacer(1, 0.4*inch))
+    
+    # === FOOTER / DISCLAIMER ===
+    disclaimer_style = ParagraphStyle(
+        'Disclaimer',
+        parent=styles['Normal'],
+        fontName=turkish_font,
+        fontSize=9,
+        textColor=colors.HexColor('#6b7280'),
+        alignment=1,
+        leading=12
+    )
+    
+    disclaimer_data = [[
+        Paragraph('📝 <b>Önemli Not:</b> Bu rapor yapay zeka destekli bir analiz sonucudur. '
+                  'Kesin teşhis için mutlaka bir dermatoloji uzmanına danışınız. '
+                  'DermaVision AI, medikal tavsiye yerine geçmez.', disclaimer_style)
+    ]]
+    
+    disclaimer_table = Table(disclaimer_data, colWidths=[6.5*inch])
+    disclaimer_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#fef2f2')),  # Light red
+        ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#ef4444')),  # Red border
+        ('TOPPADDING', (0, 0), (-1, -1), 10),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 10),
+        ('LEFTPADDING', (0, 0), (-1, -1), 12),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 12),
+    ]))
+    story.append(disclaimer_table)
     
     # Build PDF
     doc.build(story)
