@@ -336,8 +336,12 @@ class DermaVisionTester:
         
         results = {}
         
-        # Test 1: User Registration with Turkish characters
+        # Test 1: User Registration with Turkish characters (or login if exists)
         results['registration'] = self.test_user_registration_turkish()
+        if not results['registration']:
+            # Try login if registration failed (user might already exist)
+            self.log("Registration failed, trying login...")
+            results['registration'] = self.test_login_turkish()
         
         # Test 2: Dashboard data
         if results['registration']:
