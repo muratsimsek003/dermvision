@@ -511,9 +511,25 @@ def generate_pdf_report(analysis: SkinAnalysisResult, user_name: str) -> BytesIO
         story.append(Paragraph('🌟 Önerilen Ürünler', heading_style))
         
         for i, product in enumerate(analysis.recommendations['products'][:3], 1):
-            product_text = f"<b>{i}. {product.get('name', 'Ürün')}</b><br/>{product.get('description', '')}"
+            # Handle both string and dict product formats
+            if isinstance(product, dict):
+                product_text = f"<b>{i}. {product.get('name', 'Ürün')}</b><br/>{product.get('description', '')}"
+            else:
+                # Handle string format (from SKIN_RECOMMENDATIONS)
+                product_text = f"<b>{i}. {product}</b>"
             story.append(Paragraph(product_text, body_style))
             story.append(Spacer(1, 0.15*inch))
+    
+    # === PRODUCT RECOMMENDATIONS FROM DATABASE (if available) ===
+    if 'product_recommendations' in analysis.recommendations and analysis.recommendations['product_recommendations']:
+        story.append(Paragraph('🌟 Önerilen Ürünler (Veritabanı)', heading_style))
+        
+        for i, product in enumerate(analysis.recommendations['product_recommendations'][:3], 1):
+            # These should be dict format from database
+            if isinstance(product, dict):
+                product_text = f"<b>{i}. {product.get('name', 'Ürün')}</b><br/>{product.get('description', '')}"
+                story.append(Paragraph(product_text, body_style))
+                story.append(Spacer(1, 0.15*inch))
     
     story.append(Spacer(1, 0.4*inch))
     
