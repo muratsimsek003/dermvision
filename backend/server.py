@@ -296,85 +296,146 @@ def generate_pdf_report(analysis: SkinAnalysisResult, user_name: str) -> BytesIO
         turkish_font = 'Helvetica'
         turkish_font_bold = 'Helvetica-Bold'
     
-    # Get styles
+    # Define modern styles with Turkish font support
     styles = getSampleStyleSheet()
     
-    # Custom styles with Turkish-compatible fonts
+    # Title style with gradient effect simulation
     title_style = ParagraphStyle(
         'CustomTitle',
-        parent=styles['Heading1'],
-        fontSize=24,
-        spaceAfter=30,
-        alignment=TA_CENTER,
-        textColor=colors.HexColor('#1e40af'),
-        fontName=turkish_font_bold
+        parent=styles['Title'],
+        fontName=turkish_font_bold,
+        fontSize=28,
+        textColor=colors.HexColor('#1e40af'),  # Blue
+        alignment=1,  # Center
+        spaceAfter=8,
+        leading=32
     )
     
+    # Subtitle style
     subtitle_style = ParagraphStyle(
         'CustomSubtitle',
-        parent=styles['Heading2'],
-        fontSize=16,
-        spaceAfter=20,
-        textColor=colors.HexColor('#374151'),
-        fontName=turkish_font_bold
-    )
-    
-    normal_style = ParagraphStyle(
-        'CustomNormal',
         parent=styles['Normal'],
-        fontSize=12,
-        spaceAfter=12,
-        textColor=colors.HexColor('#374151'),
-        fontName=turkish_font
+        fontName=turkish_font,
+        fontSize=11,
+        textColor=colors.HexColor('#6b7280'),  # Gray
+        alignment=1,
+        spaceAfter=24
     )
     
-    # Content
+    # Heading style
+    heading_style = ParagraphStyle(
+        'CustomHeading',
+        parent=styles['Heading1'],
+        fontName=turkish_font_bold,
+        fontSize=16,
+        textColor=colors.HexColor('#0ea5e9'),  # Cyan
+        spaceAfter=12,
+        spaceBefore=20,
+        leading=20
+    )
+    
+    # Body text style
+    body_style = ParagraphStyle(
+        'CustomBody',
+        parent=styles['Normal'],
+        fontName=turkish_font,
+        fontSize=11,
+        textColor=colors.HexColor('#1f2937'),  # Dark gray
+        alignment=0,
+        spaceAfter=8,
+        leading=16
+    )
+    
+    # Result badge style
+    result_style = ParagraphStyle(
+        'ResultBadge',
+        parent=styles['Normal'],
+        fontName=turkish_font_bold,
+        fontSize=18,
+        textColor=colors.HexColor('#059669'),  # Green
+        alignment=1,
+        spaceAfter=8,
+        leading=22
+    )
+    
     story = []
     
-    # Title
-    story.append(Paragraph("DermaVision AI", title_style))
-    story.append(Paragraph("Cilt Analizi Raporu", subtitle_style))
-    story.append(Spacer(1, 0.3*inch))
-    
-    # User Info
-    user_data = [
-        ['Hasta Adı:', user_name],
-        ['Analiz Tarihi:', analysis.timestamp.strftime('%d.%m.%Y %H:%M')],
-        ['Rapor ID:', analysis.id[:8]]
+    # === HEADER SECTION with colored box ===
+    header_data = [
+        [Paragraph('<b>DermaVision AI</b>', title_style)],
+        [Paragraph('Yapay Zeka Destekli Cilt Analiz Raporu', subtitle_style)]
     ]
     
-    user_table = Table(user_data, colWidths=[2*inch, 3*inch])
-    user_table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (0, -1), colors.HexColor('#f8fafc')),
-        ('TEXTCOLOR', (0, 0), (-1, -1), colors.HexColor('#374151')),
-        ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-        ('FONTNAME', (0, 0), (-1, -1), turkish_font),
-        ('FONTSIZE', (0, 0), (-1, -1), 11),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 12),
-        ('GRID', (0, 0), (-1, -1), 1, colors.HexColor('#e5e7eb'))
+    header_table = Table(header_data, colWidths=[6.5*inch])
+    header_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#eff6ff')),  # Light blue bg
+        ('BOX', (0, 0), (-1, -1), 2, colors.HexColor('#3b82f6')),  # Blue border
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('TOPPADDING', (0, 0), (-1, -1), 16),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 16),
     ]))
+    story.append(header_table)
+    story.append(Spacer(1, 0.3*inch))
     
-    story.append(user_table)
+    # === PATIENT INFO SECTION ===
+    story.append(Paragraph('📋 Hasta Bilgileri', heading_style))
+    
+    patient_data = [
+        [Paragraph('<b>Hasta Adı:</b>', body_style), Paragraph(user_name, body_style)],
+        [Paragraph('<b>Analiz Tarihi:</b>', body_style), 
+         Paragraph(analysis.timestamp.strftime('%d.%m.%Y %H:%M'), body_style)],
+        [Paragraph('<b>Rapor ID:</b>', body_style), Paragraph(analysis.id, body_style)]
+    ]
+    
+    patient_table = Table(patient_data, colWidths=[2*inch, 4.5*inch])
+    patient_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#f9fafb')),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#e5e7eb')),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('TOPPADDING', (0, 0), (-1, -1), 10),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 10),
+        ('LEFTPADDING', (0, 0), (-1, -1), 12),
+    ]))
+    story.append(patient_table)
     story.append(Spacer(1, 0.4*inch))
     
-    # Analysis Results
-    story.append(Paragraph("Analiz Sonuçları", subtitle_style))
+    # === ANALYSIS RESULTS SECTION ===
+    story.append(Paragraph('🔬 Analiz Sonuçları', heading_style))
     
-    # Skin type result
+    # Skin type mapping in Turkish
     skin_type_turkish = {
         'dry': 'Kuru Cilt',
-        'oily': 'Yağlı Cilt', 
+        'oily': 'Yağlı Cilt',
         'normal': 'Normal Cilt'
-    }.get(analysis.skin_type, analysis.skin_type)
+    }
     
-    confidence_percent = round(analysis.confidence * 100)
+    # Get skin type in Turkish
+    detected_type = skin_type_turkish.get(analysis.skin_type, analysis.skin_type.capitalize())
     
-    result_text = f"""<b>Tespit Edilen Cilt Tipi:</b> {skin_type_turkish}<br/>
-    <b>Güven Oranı:</b> %{confidence_percent}<br/><br/>
-    {analysis.recommendations.get('description', '')}
-    """
+    # Result badge with colored background
+    result_box_data = [
+        [Paragraph(f'<b>Tespit Edilen Cilt Tipi: {detected_type}</b>', result_style)],
+        [Paragraph(f'<b>Güven Oranı: %{int(analysis.confidence * 100)}</b>', result_style)]
+    ]
     
-    story.append(Paragraph(result_text, normal_style))
+    # Color based on skin type
+    skin_type_colors = {
+        'dry': colors.HexColor('#fef3c7'),  # Yellow tint
+        'oily': colors.HexColor('#dbeafe'),  # Blue tint
+        'normal': colors.HexColor('#d1fae5')  # Green tint
+    }
+    bg_color = skin_type_colors.get(analysis.skin_type, colors.HexColor('#f3f4f6'))
+    
+    result_table = Table(result_box_data, colWidths=[6.5*inch])
+    result_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, -1), bg_color),
+        ('BOX', (0, 0), (-1, -1), 2, colors.HexColor('#059669')),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('TOPPADDING', (0, 0), (-1, -1), 16),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 16),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+    ]))
+    story.append(result_table)
     story.append(Spacer(1, 0.3*inch))
     
     # Probability Distribution
