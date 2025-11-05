@@ -438,57 +438,107 @@ def generate_pdf_report(analysis: SkinAnalysisResult, user_name: str) -> BytesIO
     story.append(result_table)
     story.append(Spacer(1, 0.3*inch))
     
-    # Probability Distribution
-    story.append(Paragraph("Detaylı Analiz Dağılımı", subtitle_style))
+    # === DETAILED ANALYSIS SECTION ===
+    story.append(Paragraph('📊 Detaylı Analiz Dağılımı', heading_style))
     
-    prob_data = [['Cilt Tipi', 'Olasılık']]
+    # Create probability data with modern styling
+    prob_data = [
+        [Paragraph('<b>Cilt Tipi</b>', body_style), Paragraph('<b>Olasılık</b>', body_style)]
+    ]
+    
     for skin_type, prob in analysis.probabilities.items():
         turkish_name = {
             'dry': 'Kuru Cilt',
             'oily': 'Yağlı Cilt',
             'normal': 'Normal Cilt'
         }.get(skin_type, skin_type)
-        prob_data.append([turkish_name, f"%{round(prob * 100)}"])
+        
+        # Highlight the detected type
+        if skin_type == analysis.skin_type:
+            name_para = Paragraph(f'<b>{turkish_name} ✓</b>', body_style)
+            prob_para = Paragraph(f'<b>%{round(prob * 100)}</b>', body_style)
+        else:
+            name_para = Paragraph(turkish_name, body_style)
+            prob_para = Paragraph(f'%{round(prob * 100)}', body_style)
+            
+        prob_data.append([name_para, prob_para])
     
-    prob_table = Table(prob_data, colWidths=[2.5*inch, 1.5*inch])
+    prob_table = Table(prob_data, colWidths=[3.5*inch, 2*inch])
     prob_table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#3b82f6')),
-        ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#0ea5e9')),  # Header bg
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
         ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
         ('FONTNAME', (0, 0), (-1, 0), turkish_font_bold),
+        ('FONTNAME', (0, 1), (-1, -1), turkish_font),
         ('FONTSIZE', (0, 0), (-1, -1), 11),
+        ('TOPPADDING', (0, 0), (-1, -1), 12),
         ('BOTTOMPADDING', (0, 0), (-1, -1), 12),
         ('BACKGROUND', (0, 1), (-1, -1), colors.HexColor('#f8fafc')),
-        ('GRID', (0, 0), (-1, -1), 1, colors.HexColor('#e5e7eb'))
+        ('GRID', (0, 0), (-1, -1), 1, colors.HexColor('#e5e7eb')),
+        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.HexColor('#ffffff'), colors.HexColor('#f8fafc')])
     ]))
     
     story.append(prob_table)
     story.append(Spacer(1, 0.4*inch))
     
-    # Product Recommendations
+    # === PRODUCT RECOMMENDATIONS SECTION ===
     if 'products' in analysis.recommendations:
-        story.append(Paragraph("Önerilen Ürünler", subtitle_style))
+        story.append(Paragraph('💡 Önerilen Ürünler', heading_style))
         
+        # Create a styled list for products
         for i, product in enumerate(analysis.recommendations['products'], 1):
-            story.append(Paragraph(f"{i}. {product}", normal_style))
+            product_text = f'<b>{i}.</b> {product}'
+            story.append(Paragraph(product_text, body_style))
         
         story.append(Spacer(1, 0.3*inch))
     
-    # Care Tips
+    # === CARE TIPS SECTION ===
     if 'tips' in analysis.recommendations:
-        story.append(Paragraph("Bakım Önerileri", subtitle_style))
+        story.append(Paragraph('🌟 Bakım Önerileri', heading_style))
         
+        # Create a styled list for tips
         for i, tip in enumerate(analysis.recommendations['tips'], 1):
-            story.append(Paragraph(f"{i}. {tip}", normal_style))
+            tip_text = f'<b>{i}.</b> {tip}'
+            story.append(Paragraph(tip_text, body_style))
         
         story.append(Spacer(1, 0.3*inch))
     
-    # Footer
+    # === DESCRIPTION SECTION ===
+    if 'description' in analysis.recommendations:
+        story.append(Paragraph('📝 Cilt Tipi Açıklaması', heading_style))
+        
+        desc_data = [[Paragraph(analysis.recommendations['description'], body_style)]]
+        desc_table = Table(desc_data, colWidths=[6.5*inch])
+        desc_table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#f0f9ff')),
+            ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#0ea5e9')),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('TOPPADDING', (0, 0), (-1, -1), 12),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 12),
+            ('LEFTPADDING', (0, 0), (-1, -1), 12),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 12),
+        ]))
+        story.append(desc_table)
+        story.append(Spacer(1, 0.4*inch))
+    
+    # === FOOTER SECTION ===
     story.append(Spacer(1, 0.5*inch))
-    footer_text = """<i>Bu rapor DermaVision AI tarafından oluşturulmuştur. 
-    Sonuçlar bilgilendirme amaçlıdır ve profesyonel tıbbi görüş yerine geçmez.</i>
-    """
-    story.append(Paragraph(footer_text, normal_style))
+    
+    footer_data = [
+        [Paragraph('<i>Bu rapor DermaVision AI tarafından oluşturulmuştur.</i>', body_style)],
+        [Paragraph('<i>Sonuçlar bilgilendirme amaçlıdır ve profesyonel tıbbi görüş yerine geçmez.</i>', body_style)]
+    ]
+    
+    footer_table = Table(footer_data, colWidths=[6.5*inch])
+    footer_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#fef3c7')),
+        ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#f59e0b')),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('TOPPADDING', (0, 0), (-1, -1), 8),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+    ]))
+    story.append(footer_table)
     
     # Build PDF
     doc.build(story)
