@@ -270,35 +270,29 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
         raise HTTPException(status_code=401, detail="Geçersiz token")
 
 def generate_pdf_report(analysis: SkinAnalysisResult, user_name: str) -> BytesIO:
-    """Generate PDF report for skin analysis"""
+    """Generate PDF report for skin analysis with Turkish character support"""
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
-    from reportlab.lib.fonts import addMapping
     
     buffer = BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=0.8*inch)
+    doc = SimpleDocTemplate(
+        buffer, 
+        pagesize=A4, 
+        topMargin=0.5*inch,
+        bottomMargin=0.5*inch,
+        leftMargin=0.75*inch,
+        rightMargin=0.75*inch
+    )
     
-    # Register UTF-8 compatible font
+    # Register Turkish-compatible fonts (DejaVu Sans)
     try:
-        # Use downloaded DejaVu Sans fonts for Turkish character support
-        font_dir = ROOT_DIR / "fonts"
-        regular_font_path = font_dir / "DejaVuSans.ttf"
-        bold_font_path = font_dir / "DejaVuSans-Bold.ttf"
-        
-        if regular_font_path.exists() and bold_font_path.exists():
-            pdfmetrics.registerFont(TTFont('DejaVuSans', str(regular_font_path)))
-            pdfmetrics.registerFont(TTFont('DejaVuSans-Bold', str(bold_font_path)))
-            turkish_font = 'DejaVuSans'
-            turkish_font_bold = 'DejaVuSans-Bold'
-        else:
-            # Try system fonts
-            pdfmetrics.registerFont(TTFont('DejaVuSans', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'))
-            pdfmetrics.registerFont(TTFont('DejaVuSans-Bold', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'))
-            turkish_font = 'DejaVuSans'
-            turkish_font_bold = 'DejaVuSans-Bold'
+        pdfmetrics.registerFont(TTFont('DejaVuSans', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'))
+        pdfmetrics.registerFont(TTFont('DejaVuSans-Bold', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'))
+        turkish_font = 'DejaVuSans'
+        turkish_font_bold = 'DejaVuSans-Bold'
+        logger.info("Turkish fonts loaded successfully")
     except Exception as e:
-        logger.warning(f"Could not load Turkish fonts: {str(e)}. Using Helvetica fallback.")
-        # Fallback to Helvetica (may not show Turkish characters correctly)
+        logger.error(f"Font loading error: {str(e)}")
         turkish_font = 'Helvetica'
         turkish_font_bold = 'Helvetica-Bold'
     
