@@ -263,8 +263,151 @@ class DermaVisionTester:
             self.log(f"❌ PDF generation error: {str(e)}", "ERROR")
             return False
     
+    def test_admin_authentication(self):
+        """Test admin authentication with specific admin credentials"""
+        self.log("Testing admin authentication...")
+        
+        admin_credentials = {
+            "email": "muratsimsek003@gmail.com",
+            "password": "test123456"
+        }
+        
+        try:
+            response = self.session.post(f"{API_URL}/login", json=admin_credentials)
+            
+            if response.status_code == 200:
+                data = response.json()
+                self.auth_token = data.get('access_token')
+                self.user_data = data.get('user')
+                
+                # Set authorization header
+                self.session.headers.update({
+                    'Authorization': f'Bearer {self.auth_token}'
+                })
+                
+                self.log(f"✅ Admin login successful for: {self.user_data['email']}")
+                self.log(f"Admin token received: {self.auth_token[:20]}...")
+                return True
+            else:
+                self.log(f"❌ Admin login failed: {response.status_code} - {response.text}", "ERROR")
+                return False
+                
+        except Exception as e:
+            self.log(f"❌ Admin login error: {str(e)}", "ERROR")
+            return False
+    
+    def test_admin_product_management_price_formats(self):
+        """Test admin product management with various price range formats"""
+        self.log("🔥 CRITICAL TEST: Admin Product Management - Price Range Formats")
+        
+        # Test products with different price range formats
+        test_products = [
+            {
+                "name": "Test Ürün 1 - Price Range Format",
+                "brand": "Yves Rocher",
+                "description": "Yüz Yıkama/Makyaj Temizleme Yağı-Hassas",
+                "category": "cleanser",
+                "skin_types": ["dry"],
+                "price_range": "₺50-100",  # Valid range format
+                "ingredients": [],
+                "benefits": []
+            },
+            {
+                "name": "Test Ürün 2 - Single Price Format",
+                "brand": "Yves Rocher",
+                "description": "Yüz Yıkama/Makyaj Temizleme Yağı-Hassas",
+                "category": "cleanser",
+                "skin_types": ["dry"],
+                "price_range": "₺473",  # Single price format
+                "ingredients": [],
+                "benefits": []
+            },
+            {
+                "name": "Test Ürün 3 - TL Format",
+                "brand": "Yves Rocher",
+                "description": "Yüz Yıkama/Makyaj Temizleme Yağı-Hassas",
+                "category": "cleanser",
+                "skin_types": ["dry"],
+                "price_range": "473TL",  # TL format
+                "ingredients": [],
+                "benefits": []
+            },
+            {
+                "name": "Test Ürün 4 - Empty Price Range",
+                "brand": "Yves Rocher",
+                "description": "Yüz Yıkama/Makyaj Temizleme Yağı-Hassas",
+                "category": "cleanser",
+                "skin_types": ["dry"],
+                "price_range": "",  # Empty price range (should be optional)
+                "ingredients": [],
+                "benefits": []
+            }
+        ]
+        
+        results = {}
+        created_products = []
+        
+        for i, product in enumerate(test_products, 1):
+            self.log(f"\n--- Testing Product {i}: {product['name']} ---")
+            self.log(f"Price Range Format: '{product['price_range']}'")
+            
+            try:
+                response = self.session.post(f"{API_URL}/admin/recommendations", json=product)
+                
+                if response.status_code in [200, 201]:
+                    data = response.json()
+                    product_id = data.get('id')
+                    created_products.append(product_id)
+                    
+                    self.log(f"✅ Product {i} created successfully")
+                    self.log(f"Product ID: {product_id}")
+                    self.log(f"Response: {data}")
+                    results[f"product_{i}"] = True
+                    
+                elif response.status_code == 403:
+                    self.log(f"❌ Product {i} failed: Admin access denied", "ERROR")
+                    results[f"product_{i}"] = False
+                    
+                else:
+                    self.log(f"❌ Product {i} failed: {response.status_code} - {response.text}", "ERROR")
+                    results[f"product_{i}"] = False
+                    
+            except Exception as e:
+                self.log(f"❌ Product {i} error: {str(e)}", "ERROR")
+                results[f"product_{i}"] = False
+        
+        # Test fetching all products to verify creation
+        self.log("\n--- Verifying Product Creation ---")
+        try:
+            response = self.session.get(f"{API_URL}/admin/recommendations")
+            
+            if response.status_code == 200:
+                products = response.json()
+                self.log(f"✅ Retrieved {len(products)} total products from database")
+                
+                # Check if our test products exist
+                for product_id in created_products:
+                    found = any(p.get('id') == product_id for p in products)
+                    if found:
+                        self.log(f"✅ Product {product_id} found in database")
+                    else:
+                        self.log(f"❌ Product {product_id} NOT found in database", "ERROR")
+                        
+            else:
+                self.log(f"❌ Failed to retrieve products: {response.status_code} - {response.text}", "ERROR")
+                
+        except Exception as e:
+            self.log(f"❌ Product verification error: {str(e)}", "ERROR")
+        
+        # Summary for this test
+        passed = sum(1 for result in results.values() if result)
+        total = len(results)
+        self.log(f"\n📊 Price Format Test Summary: {passed}/{total} products created successfully")
+        
+        return passed == total
+    
     def test_admin_product_recommendations(self):
-        """Test admin panel product management"""
+        """Test admin panel product management (legacy test)"""
         self.log("Testing admin product recommendations...")
         
         # Test creating a product with Turkish description
@@ -298,6 +441,32 @@ class DermaVisionTester:
         except Exception as e:
             self.log(f"❌ Product creation error: {str(e)}", "ERROR")
             return False
+    
+    def check_backend_logs(self):
+        """Check backend error logs for any issues"""
+        self.log("Checking backend error logs...")
+        
+        try:
+            import subprocess
+            
+            # Check supervisor backend logs
+            result = subprocess.run(
+                ['tail', '-n', '50', '/var/log/supervisor/backend.err.log'],
+                capture_output=True,
+                text=True,
+                timeout=10
+            )
+            
+            if result.returncode == 0 and result.stdout.strip():
+                self.log("📋 Recent backend error logs:")
+                for line in result.stdout.strip().split('\n')[-10:]:  # Last 10 lines
+                    if line.strip():
+                        self.log(f"  {line}")
+            else:
+                self.log("✅ No recent backend errors found")
+                
+        except Exception as e:
+            self.log(f"⚠️ Could not check backend logs: {str(e)}", "WARNING")
     
     def test_me_endpoint(self):
         """Test /me endpoint for user info"""
