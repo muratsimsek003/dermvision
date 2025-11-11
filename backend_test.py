@@ -497,6 +497,60 @@ class DermaVisionTester:
             self.log(f"❌ /me endpoint error: {str(e)}", "ERROR")
             return False
     
+    def run_admin_product_test(self):
+        """Run specific admin product management tests as requested"""
+        self.log("🚀 Starting Admin Product Management Testing")
+        self.log(f"Backend URL: {BASE_URL}")
+        self.log(f"API URL: {API_URL}")
+        
+        results = {}
+        
+        # Test 1: Admin Authentication
+        self.log("\n" + "="*60)
+        self.log("TEST 1: ADMIN AUTHENTICATION")
+        self.log("="*60)
+        results['admin_auth'] = self.test_admin_authentication()
+        
+        # Test 2: Admin Product Management with Price Range Formats
+        if results['admin_auth']:
+            self.log("\n" + "="*60)
+            self.log("TEST 2: ADMIN PRODUCT MANAGEMENT - PRICE RANGE FORMATS")
+            self.log("="*60)
+            results['admin_product_management'] = self.test_admin_product_management_price_formats()
+        
+        # Test 3: Check Backend Logs
+        self.log("\n" + "="*60)
+        self.log("TEST 3: BACKEND ERROR LOGS CHECK")
+        self.log("="*60)
+        self.check_backend_logs()
+        
+        # Summary
+        self.log("\n" + "="*80)
+        self.log("🏁 ADMIN PRODUCT MANAGEMENT TEST SUMMARY")
+        self.log("="*80)
+        
+        passed = 0
+        total = len(results)
+        
+        for test_name, result in results.items():
+            status = "✅ PASS" if result else "❌ FAIL"
+            self.log(f"{test_name.upper()}: {status}")
+            if result:
+                passed += 1
+        
+        self.log(f"\nOverall: {passed}/{total} tests passed")
+        
+        if not results.get('admin_auth'):
+            self.log("\n🔥 CRITICAL: Admin authentication FAILED!")
+            self.log("Cannot proceed with product management tests without admin access.")
+        elif not results.get('admin_product_management'):
+            self.log("\n🔥 CRITICAL: Admin product management with price formats FAILED!")
+            self.log("Check backend logs for validation errors or MongoDB issues.")
+        else:
+            self.log("\n✅ SUCCESS: All admin product management tests PASSED!")
+        
+        return results
+    
     def run_comprehensive_test(self):
         """Run all tests in sequence"""
         self.log("🚀 Starting DermaVision AI Backend Comprehensive Testing")
