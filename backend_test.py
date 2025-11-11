@@ -614,4 +614,5 @@ class DermaVisionTester:
 
 if __name__ == "__main__":
     tester = DermaVisionTester()
-    results = tester.run_comprehensive_test()
+    # Run the specific admin product management test as requested
+    results = tester.run_admin_product_test()
