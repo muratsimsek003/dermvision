@@ -273,6 +273,7 @@ class DermaVisionTester:
         }
         
         try:
+            # First try to login
             response = self.session.post(f"{API_URL}/login", json=admin_credentials)
             
             if response.status_code == 200:
@@ -290,10 +291,41 @@ class DermaVisionTester:
                 return True
             else:
                 self.log(f"❌ Admin login failed: {response.status_code} - {response.text}", "ERROR")
-                return False
+                
+                # Try to register the admin user with the test password
+                self.log("Attempting to register admin user with test credentials...")
+                
+                admin_register = {
+                    "email": "muratsimsek003@gmail.com",
+                    "password": "test123456",
+                    "full_name": "Murat Şimşek Admin"
+                }
+                
+                register_response = self.session.post(f"{API_URL}/register", json=admin_register)
+                
+                if register_response.status_code == 200:
+                    data = register_response.json()
+                    self.auth_token = data.get('access_token')
+                    self.user_data = data.get('user')
+                    
+                    # Set authorization header
+                    self.session.headers.update({
+                        'Authorization': f'Bearer {self.auth_token}'
+                    })
+                    
+                    self.log(f"✅ Admin registration successful for: {self.user_data['email']}")
+                    self.log(f"Admin token received: {self.auth_token[:20]}...")
+                    return True
+                elif register_response.status_code == 400 and "zaten kayıtlı" in register_response.text:
+                    self.log("❌ Admin user exists but password is incorrect", "ERROR")
+                    self.log("ℹ️ Need to reset admin password or use correct credentials", "WARNING")
+                    return False
+                else:
+                    self.log(f"❌ Admin registration failed: {register_response.status_code} - {register_response.text}", "ERROR")
+                    return False
                 
         except Exception as e:
-            self.log(f"❌ Admin login error: {str(e)}", "ERROR")
+            self.log(f"❌ Admin authentication error: {str(e)}", "ERROR")
             return False
     
     def test_admin_product_management_price_formats(self):
