@@ -474,6 +474,55 @@ class DermaVisionTester:
             self.log(f"❌ Product creation error: {str(e)}", "ERROR")
             return False
     
+    def reset_admin_password(self):
+        """Reset admin password directly in database"""
+        self.log("Resetting admin password in database...")
+        
+        try:
+            import asyncio
+            from motor.motor_asyncio import AsyncIOMotorClient
+            import bcrypt
+            import os
+            from dotenv import load_dotenv
+            from pathlib import Path
+            
+            # Load environment
+            backend_dir = Path('/app/backend')
+            load_dotenv(backend_dir / '.env')
+            
+            async def reset_password():
+                mongo_url = os.environ['MONGO_URL']
+                db_name = os.environ['DB_NAME']
+                
+                client = AsyncIOMotorClient(mongo_url)
+                db = client[db_name]
+                
+                # Hash the test password
+                test_password = "test123456"
+                hashed_password = bcrypt.hashpw(test_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+                
+                # Update admin user password
+                result = await db.users.update_one(
+                    {"email": "muratsimsek003@gmail.com"},
+                    {"$set": {"hashed_password": hashed_password}}
+                )
+                
+                client.close()
+                return result.modified_count > 0
+            
+            success = asyncio.run(reset_password())
+            
+            if success:
+                self.log("✅ Admin password reset successfully")
+                return True
+            else:
+                self.log("❌ Failed to reset admin password", "ERROR")
+                return False
+                
+        except Exception as e:
+            self.log(f"❌ Password reset error: {str(e)}", "ERROR")
+            return False
+    
     def check_backend_logs(self):
         """Check backend error logs for any issues"""
         self.log("Checking backend error logs...")
