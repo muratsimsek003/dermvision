@@ -318,8 +318,31 @@ class DermaVisionTester:
                     return True
                 elif register_response.status_code == 400 and "zaten kayıtlı" in register_response.text:
                     self.log("❌ Admin user exists but password is incorrect", "ERROR")
-                    self.log("ℹ️ Need to reset admin password or use correct credentials", "WARNING")
-                    return False
+                    self.log("🔧 Attempting to reset admin password...")
+                    
+                    if self.reset_admin_password():
+                        # Try login again with reset password
+                        retry_response = self.session.post(f"{API_URL}/login", json=admin_credentials)
+                        
+                        if retry_response.status_code == 200:
+                            data = retry_response.json()
+                            self.auth_token = data.get('access_token')
+                            self.user_data = data.get('user')
+                            
+                            # Set authorization header
+                            self.session.headers.update({
+                                'Authorization': f'Bearer {self.auth_token}'
+                            })
+                            
+                            self.log(f"✅ Admin login successful after password reset: {self.user_data['email']}")
+                            self.log(f"Admin token received: {self.auth_token[:20]}...")
+                            return True
+                        else:
+                            self.log(f"❌ Admin login still failed after password reset: {retry_response.status_code}", "ERROR")
+                            return False
+                    else:
+                        self.log("❌ Password reset failed", "ERROR")
+                        return False
                 else:
                     self.log(f"❌ Admin registration failed: {register_response.status_code} - {register_response.text}", "ERROR")
                     return False
