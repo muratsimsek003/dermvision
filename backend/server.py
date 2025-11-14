@@ -1269,11 +1269,16 @@ logger = logging.getLogger(__name__)
 @app.on_event("startup")
 async def startup_event():
     """Initialize services on startup"""
-    global admin_service, recommendation_engine
+    global admin_service, recommendation_engine, stripe_service
     
     # Initialize services
     admin_service = AdminService(db)
     recommendation_engine = RecommendationEngine(db)
+    
+    # Initialize Stripe service
+    stripe_api_key = os.environ.get('STRIPE_API_KEY', 'sk_test_emergent')
+    # Webhook URL will be set dynamically based on request
+    stripe_service = None  # Will be initialized per request
     
     # Load ML model
     await load_skin_model()
