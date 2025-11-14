@@ -32,6 +32,35 @@ DermaVision AI, yapay zeka teknolojisi kullanarak cilt analizi yapan, kişiselle
 - **HTTP Client**: Axios 1.12.2
 - **Form Handling**: React Hook Form 7.56.2
 
+## 🐳 Docker Deployment
+
+### Coolify / VPS Deployment
+
+Coolify kullanarak production deployment için detaylı rehber:
+👉 **[DEPLOYMENT.md](DEPLOYMENT.md)** dosyasına bakın
+
+### Docker Compose ile Local Test
+
+```bash
+# .env dosyasını oluşturun
+cp .env.example .env
+# .env dosyasını düzenleyip gerekli değerleri girin
+
+# Tüm servisleri başlatın
+docker-compose up -d
+
+# Logları takip edin
+docker-compose logs -f
+
+# Servisleri durdurun
+docker-compose down
+```
+
+**Erişim:**
+- Frontend: http://localhost:80
+- Backend API: http://localhost:8001
+- MongoDB: localhost:27017 (internal)
+
 ## 📋 Gereksinimler
 
 - Python 3.11+
