@@ -991,95 +991,198 @@ async def download_analysis_pdf(analysis_id: str, token: str = None, current_use
         raise HTTPException(status_code=500, detail=f"PDF oluşturulamadı: {str(e)}")
 
 # Payment Routes
-@api_router.post("/payment/initialize")
-async def initialize_payment(payment_request: PaymentRequest, current_user: dict = Depends(get_current_user)):
-    """Initialize İyzico payment for package upgrade"""
-    try:
-        # Create checkout form
-        result = iyzico_service.create_checkout_form(current_user, payment_request.package_type)
-        
-        if result['success']:
-            # Store payment session in database
-            payment_session = {
-                "user_id": current_user["id"],
-                "package_type": payment_request.package_type,
-                "token": result['token'],
-                "conversation_id": result['conversation_id'],
-                "status": "initialized",
-                "created_at": datetime.now(timezone.utc)
-            }
-            
-            await db.payment_sessions.insert_one(payment_session)
-            
-            return {
-                "success": True,
-                "checkout_form_content": result['checkout_form_content'],
-                "payment_page_url": result['payment_page_url'],
-                "token": result['token']
-            }
-        else:
-            raise HTTPException(status_code=400, detail=result['error'])
-            
-    except Exception as e:
-        logger.error(f"Payment initialization error: {str(e)}")
-        raise HTTPException(status_code=500, detail="Ödeme başlatılamadı")
+# ====== STRIPE PAYMENT ENDPOINTS ======
 
-@api_router.post("/payment/callback")
-async def payment_callback(callback_request: PaymentCallbackRequest, current_user: dict = Depends(get_current_user)):
-    """Handle İyzico payment callback"""
+@api_router.post("/payment/create-checkout")
+async def create_checkout_session(
+    package_request: PaymentRequest, 
+    request: Request,
+    current_user: dict = Depends(get_current_user)
+):
+    """Create Stripe checkout session for package purchase"""
     try:
-        # Retrieve payment result
-        result = iyzico_service.retrieve_checkout_form_result(callback_request.token)
+        # Get frontend origin from request
+        origin = request.headers.get("origin", "http://localhost:3000")
         
-        if result['success'] and result['payment_status'] == 'SUCCESS':
-            # Get payment session
-            payment_session = await db.payment_sessions.find_one({"token": callback_request.token})
+        # Initialize Stripe service with dynamic webhook URL
+        host_url = str(request.base_url).rstrip('/')
+        webhook_url = f"{host_url}/api/webhook/stripe"
+        stripe_api_key = os.environ.get('STRIPE_API_KEY', 'sk_test_emergent')
+        stripe_svc = StripeService(api_key=stripe_api_key, webhook_url=webhook_url)
+        
+        # Build success and cancel URLs
+        success_url = f"{origin}/payment-success?session_id={{CHECKOUT_SESSION_ID}}"
+        cancel_url = f"{origin}/payment-cancel"
+        
+        # Create checkout session
+        session = await stripe_svc.create_checkout_session(
+            package_id=package_request.package_type,
+            user_id=current_user["id"],
+            user_email=current_user["email"],
+            success_url=success_url,
+            cancel_url=cancel_url
+        )
+        
+        # Get package info
+        package_info = StripeService.get_package_info(package_request.package_type)
+        
+        # Create payment transaction record
+        transaction = {
+            "session_id": session.session_id,
+            "user_id": current_user["id"],
+            "user_email": current_user["email"],
+            "package_id": package_request.package_type,
+            "package_name": package_info["name"],
+            "amount": package_info["price"],
+            "currency": package_info["currency"],
+            "credits": package_info["credits"],
+            "payment_status": "pending",
+            "status": "initiated",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        
+        await db.payment_transactions.insert_one(transaction)
+        
+        logger.info(f"Created checkout session {session.session_id} for user {current_user['id']}")
+        
+        return {
+            "success": True,
+            "checkout_url": session.url,
+            "session_id": session.session_id
+        }
+        
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Checkout creation error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Ödeme oturumu oluşturulamadı")
+
+@api_router.get("/payment/checkout-status/{session_id}")
+async def get_checkout_status(
+    session_id: str,
+    request: Request,
+    current_user: dict = Depends(get_current_user)
+):
+    """Get Stripe checkout session status"""
+    try:
+        # Initialize Stripe service
+        host_url = str(request.base_url).rstrip('/')
+        webhook_url = f"{host_url}/api/webhook/stripe"
+        stripe_api_key = os.environ.get('STRIPE_API_KEY', 'sk_test_emergent')
+        stripe_svc = StripeService(api_key=stripe_api_key, webhook_url=webhook_url)
+        
+        # Get checkout status from Stripe
+        status = await stripe_svc.get_checkout_status(session_id)
+        
+        # Check if we've already processed this payment
+        transaction = await db.payment_transactions.find_one({"session_id": session_id})
+        
+        if not transaction:
+            raise HTTPException(status_code=404, detail="Ödeme kaydı bulunamadı")
+        
+        # If payment is successful and not yet processed
+        if status.payment_status == "paid" and transaction["payment_status"] != "paid":
+            # Update user package and credits
+            package_id = status.metadata.get("package_id")
+            credits = int(status.metadata.get("credits", 0))
             
-            if payment_session:
-                # Update user package
-                package_type = payment_session['package_type']
-                credits = PACKAGE_CREDITS.get(package_type, 300)
+            await db.users.update_one(
+                {"id": current_user["id"]},
+                {
+                    "$set": {
+                        "package_type": package_id,
+                        "credits_remaining": credits
+                    }
+                }
+            )
+            
+            # Update transaction record
+            await db.payment_transactions.update_one(
+                {"session_id": session_id},
+                {
+                    "$set": {
+                        "payment_status": "paid",
+                        "status": "completed",
+                        "completed_at": datetime.now(timezone.utc).isoformat()
+                    }
+                }
+            )
+            
+            logger.info(f"Payment successful for user {current_user['id']}, package {package_id}, {credits} credits added")
+        
+        return {
+            "status": status.status,
+            "payment_status": status.payment_status,
+            "amount_total": status.amount_total / 100,  # Convert from cents
+            "currency": status.currency,
+            "metadata": status.metadata
+        }
+        
+    except Exception as e:
+        logger.error(f"Checkout status error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Ödeme durumu alınamadı")
+
+@api_router.post("/webhook/stripe")
+async def stripe_webhook(request: Request):
+    """Handle Stripe webhook events"""
+    try:
+        # Get raw body and signature
+        body = await request.body()
+        signature = request.headers.get("Stripe-Signature")
+        
+        if not signature:
+            raise HTTPException(status_code=400, detail="Missing Stripe-Signature header")
+        
+        # Initialize Stripe service
+        host_url = str(request.base_url).rstrip('/')
+        webhook_url = f"{host_url}/api/webhook/stripe"
+        stripe_api_key = os.environ.get('STRIPE_API_KEY', 'sk_test_emergent')
+        stripe_svc = StripeService(api_key=stripe_api_key, webhook_url=webhook_url)
+        
+        # Handle webhook
+        event = await stripe_svc.handle_webhook(body, signature)
+        
+        logger.info(f"Webhook received: {event['event_type']} for session {event['session_id']}")
+        
+        # Update transaction record based on event
+        if event['payment_status'] in ['paid', 'complete']:
+            transaction = await db.payment_transactions.find_one({"session_id": event['session_id']})
+            
+            if transaction and transaction.get("payment_status") != "paid":
+                # Update user credits
+                user_id = event['metadata'].get('user_id')
+                package_id = event['metadata'].get('package_id')
+                credits = int(event['metadata'].get('credits', 0))
                 
                 await db.users.update_one(
-                    {"id": current_user["id"]},
+                    {"id": user_id},
                     {
                         "$set": {
-                            "package_type": package_type,
+                            "package_type": package_id,
                             "credits_remaining": credits
                         }
                     }
                 )
                 
-                # Update payment session status
-                await db.payment_sessions.update_one(
-                    {"token": callback_request.token},
+                # Update transaction
+                await db.payment_transactions.update_one(
+                    {"session_id": event['session_id']},
                     {
                         "$set": {
+                            "payment_status": "paid",
                             "status": "completed",
-                            "payment_id": result.get('payment_id'),
-                            "completed_at": datetime.now(timezone.utc)
+                            "completed_at": datetime.now(timezone.utc).isoformat()
                         }
                     }
                 )
                 
-                return {
-                    "success": True,
-                    "message": "Ödeme başarılı! Paketiniz güncellendi.",
-                    "package_type": package_type,
-                    "credits": credits
-                }
-            else:
-                raise HTTPException(status_code=404, detail="Ödeme oturumu bulunamadı")
-        else:
-            return {
-                "success": False,
-                "message": "Ödeme başarısız oldu",
-                "error": result.get('error', 'Bilinmeyen hata')
-            }
-            
+                logger.info(f"Webhook processed: User {user_id} upgraded to {package_id} with {credits} credits")
+        
+        return {"status": "success"}
+        
     except Exception as e:
-        logger.error(f"Payment callback error: {str(e)}")
-        raise HTTPException(status_code=500, detail="Ödeme sonucu işlenemedi")
+        logger.error(f"Webhook error: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
 
 # Package Management Routes (Updated)
 @api_router.post("/upgrade-package/{package_type}")
