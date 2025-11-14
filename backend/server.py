@@ -1202,11 +1202,8 @@ async def startup_event():
     admin_service = AdminService(db)
     recommendation_engine = RecommendationEngine(db)
     
-    # Initialize Iyzico service
-    iyzico_api_key = os.environ.get('IYZICO_API_KEY')
-    iyzico_secret_key = os.environ.get('IYZICO_SECRET_KEY')
-    iyzico_base_url = os.environ.get('IYZICO_BASE_URL')
-    iyzico_service = IyzicoService(iyzico_api_key, iyzico_secret_key, iyzico_base_url)
+    # Initialize Iyzico service (gets keys from environment)
+    iyzico_service = IyzicoService()
     
     # Load ML model
     await load_skin_model()
