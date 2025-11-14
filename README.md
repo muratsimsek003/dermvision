@@ -41,7 +41,9 @@ DermaVision AI, yapay zeka teknolojisi kullanarak cilt analizi yapan, kişiselle
 
 ## 🚀 Kurulum
 
-### Backend Kurulumu
+### Local Development
+
+#### Backend Kurulumu
 
 ```bash
 cd backend
