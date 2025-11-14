@@ -1178,6 +1178,16 @@ async def root():
 # Include the router in the main app
 app.include_router(api_router)
 
+# Health check endpoint
+@app.get("/health")
+async def health_check():
+    """Health check endpoint for Docker/Kubernetes"""
+    return {
+        "status": "healthy",
+        "service": "dermavision-backend",
+        "model_loaded": model is not None
+    }
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
