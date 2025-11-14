@@ -35,8 +35,8 @@ from reportlab.pdfgen import canvas
 from reportlab.lib.enums import TA_CENTER, TA_LEFT
 import base64
 
-# Import Stripe service
-from stripe_service import StripeService
+# Import services
+from iyzico_service import IyzicoService
 from admin_service import AdminService
 from recommendation_engine import RecommendationEngine
 
