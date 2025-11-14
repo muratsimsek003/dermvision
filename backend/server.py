@@ -37,6 +37,8 @@ import base64
 
 # Import Stripe service
 from stripe_service import StripeService
+from admin_service import AdminService
+from recommendation_engine import RecommendationEngine
 
 
 ROOT_DIR = Path(__file__).parent
